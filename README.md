@@ -17,14 +17,16 @@ They dance to your music, sit on your windows, bring you water, and hide when yo
 
 | What they're doing | Processor | Memory |
 |---|---|---|
-| Hiding, while a film or game fills the screen | 0.0 % | 22 MB |
+| Out of the way, while a game fills the screen | 0.00 % | 14 MB |
 | Asleep | 0.1 % | 25 MB |
 | Standing about | 0.1 % | 25 MB |
 | Dancing | 0.5 % | 25 MB |
 | Reacting to a PC in use | 0.5 to 0.6 % | 26 MB |
 | In a game with you (three of them measured) | 0.3 to 0.8 % | 26 MB |
 
-<sub>Share of the whole processor, averaged over 40 to 45 seconds, on an Intel Core i5-13400F with 16 threads, version 0.4.0. The graphics card wasn't measured. A slower PC will show more, and **Save power** in the settings brings it down.</sub>
+<sub>Share of the whole processor, averaged over 40 to 45 seconds, on an Intel Core i5-13400F with 16 threads, version 0.4.0, and 0.4.1 for the first row. The graphics card wasn't measured. A slower PC will show more, and **Save power** in the settings brings it down.</sub>
+
+**In a game they're gone.** When one fills the screen, also without a border, they disappear at once and stop drawing, listening and watching the mouse. All that's left is one short look a second at whether you're still playing. A reminder still rings, and you read it afterwards.
 
 They move only as often as they need to: 12 pictures a second asleep, 20 standing about, and more only while something happens.
 

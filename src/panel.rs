@@ -496,7 +496,7 @@ impl Panel {
             ("Hush while you type", "", k.hush, |k| &mut k.hush, Mood::Quiet),
             ("Headsets in calls", "First a sign, and then not a sound", k.call, |k| &mut k.call, Mood::Call),
             ("Cheer for downloads", "", k.files, |k| &mut k.files, Mood::Cheer),
-            ("Watch films with you", "Or they hide in full screen", k.film, |k| &mut k.film, Mood::Film),
+            ("Watch films with you", "In browsers and players. In games they’re gone", k.film, |k| &mut k.film, Mood::Film),
             ("Dress up on special days", "Birthday, Christmas and more", k.fest, |k| &mut k.fest, Mood::Cake),
             ("Save power", "Moves a little less smoothly", k.saver, |k| &mut k.saver, Mood::Sleep),
         ]);

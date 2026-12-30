@@ -25,8 +25,10 @@ pub static FILES: AtomicU32 = AtomicU32::new(0);
 pub static WANT_CALL: AtomicBool = AtomicBool::new(true);
 pub static WANT_FILES: AtomicBool = AtomicBool::new(true);
 pub static WANT_MUSIC: AtomicBool = AtomicBool::new(true);
-/// They're in their holes, because of a film or a game, or because you sent them home: then it notices nothing.
-pub static AWAY: AtomicBool = AtomicBool::new(false);
+/// They're in their holes, because of a film or a game, or because you sent them home: then it notices nothing, and its thread stands still until it's called.
+static AWAY: AtomicBool = AtomicBool::new(false);
+static THREAD: std::sync::OnceLock<std::thread::Thread> = std::sync::OnceLock::new();
+pub fn away(yes: bool) { if AWAY.swap(yes, Relaxed) && !yes { if let Some(t) = THREAD.get() { t.unpark() } } }
 /// They're dancing now, so every beat counts.
 pub static DANCING: AtomicBool = AtomicBool::new(false);
 
@@ -150,6 +152,7 @@ pub fn probe(file: &str, secs: u64) {
 
 pub fn start() { let _ = std::thread::Builder::new().name("senses".into()).spawn(|| unsafe { run() }); }
 unsafe fn run() {
+    let _ = THREAD.set(std::thread::current());
     let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().and_then(|r| r.get()).ok();
     let Ok(all) = devices() else { return };
@@ -170,9 +173,10 @@ unsafe fn run() {
             MUSIC.store(false, Relaxed);
             CALL.store(false, Relaxed);
             VOLUME.store(-1, Relaxed);
-            (heard, calls, full, felt) = (None, 0, 0.0, Instant::now());
+            LOUD.store(0, Relaxed);
             ears.clear();
-            std::thread::sleep(Duration::from_millis(700));
+            while AWAY.load(Relaxed) { std::thread::park() }
+            (heard, calls, full, felt) = (None, 0, 0.0, Instant::now());
             continue;
         }
         let music = WANT_MUSIC.load(Relaxed);

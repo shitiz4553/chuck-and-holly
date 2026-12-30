@@ -131,6 +131,7 @@ let sub = |name: &str, all: &[(usize, String, bool)]| { let Ok(s) = CreatePopupM
     choose(main, got);
 }
 pub fn choose(main: HWND, got: i32) {
+    if got > 0 { with(|a| a.up()); }
     match got {
         11 => unsafe { panel::close(); let _ = DestroyWindow(main); },
         20 => panel::open(),
@@ -158,6 +159,12 @@ fn wheel(main: HWND, on: bool) {
     let d = RAWINPUTDEVICE { usUsagePage: 1, usUsage: 2, dwFlags: if on { RIDEV_INPUTSINK } else { RIDEV_REMOVE }, hwndTarget: if on { main } else { HWND::default() } };
     unsafe { let _ = RegisterRawInputDevices(&[d], size_of::<RAWINPUTDEVICE>() as u32); }
 }
+/// The wheel of your mouse and the microphone, as you set them. Behind a game neither: a fast mouse tells of a thousand moves a second.
+pub fn listen(a: &App) {
+    let on = !a.behind();
+    wheel(a.main, on && a.keep.react > 0 && a.keep.off & 1 << 8 == 0);
+    if on && a.keep.mic == 1 && !hidden_test() { ear::start() } else { ear::stop() }
+}
 /// After a change in the settings: what else has to know it.
 pub fn applied(a: &mut App) {
     a.keep = a.keep.clone().sane();
@@ -167,8 +174,7 @@ pub fn applied(a: &mut App) {
     senses::WANT_VOLUME.store(a.keep.react > 0 && a.keep.off & 0b1100000 != 0b1100000, Relaxed);
     ear::choose(&a.keep.ear);
     sky::town(&a.keep.town);
-    wheel(a.main, a.keep.react > 0 && a.keep.off & 1 << 8 == 0);
-    if a.keep.mic == 1 && !hidden_test() { ear::start() } else { ear::stop() }
+    listen(a);
     for p in &mut a.pals { p.touch_off() }
     a.keep.save();
 }
@@ -315,7 +321,10 @@ pub fn run() {
             }
             let now = Instant::now();
             if now < next { continue }
-            let step = Duration::from_secs_f32(with(|a| { a.tick(); a.pace() }).unwrap_or(0.05).min(crate::panel::live()));
+            let (step, behind) = with(|a| { a.tick(); (a.pace(), a.behind()) }).unwrap_or((0.05, false));
+            let live = crate::panel::live();
+            // Settings that are still open somewhere behind the game wait too.
+            let step = Duration::from_secs_f32(if behind && live >= 0.5 { step } else { step.min(live) });
             next += step;
             if next < now { next = now + step }
         }

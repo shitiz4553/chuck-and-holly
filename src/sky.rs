@@ -12,6 +12,7 @@ pub static WARM: AtomicI32 = AtomicI32::new(0);
 pub static STATE: AtomicI32 = AtomicI32::new(0);
 static TOWN: Mutex<String> = Mutex::new(String::new());
 static NEW: AtomicU32 = AtomicU32::new(0);
+static THREAD: std::sync::OnceLock<std::thread::Thread> = std::sync::OnceLock::new();
 static ON: std::sync::Once = std::sync::Once::new();
 
 pub fn kind(code: i32) -> i32 { match code { 0 | 1 => 1, 2 | 3 | 45 | 48 => 2, 51..=67 | 80..=82 => 3, 71..=77 | 85 | 86 => 4, 95..=99 => 5, _ => 0 } }
@@ -47,10 +48,12 @@ pub fn town(t: &str) {
     SKY.store(0, Relaxed);
     STATE.store(if t.is_empty() { 0 } else { 1 }, Relaxed);
     NEW.fetch_add(1, Relaxed);
+    if let Some(t) = THREAD.get() { t.unpark() }
     if t.is_empty() || crate::desk::hidden_test() { return }
     ON.call_once(|| { let _ = std::thread::Builder::new().name("sky".into()).spawn(|| unsafe { run() }); });
 }
 unsafe fn run() {
+    let _ = THREAD.set(std::thread::current());
     let mut at: Option<(u32, f64, f64)> = None;
     loop {
         let n = NEW.load(Relaxed);
@@ -74,7 +77,8 @@ unsafe fn run() {
                 }
             }
         }
-        for _ in 0..wait / 2 { if NEW.load(Relaxed) != n { break } std::thread::sleep(Duration::from_secs(2)) }
+        let until = std::time::Instant::now() + Duration::from_secs(wait);
+        while NEW.load(Relaxed) == n { let left = until.saturating_duration_since(std::time::Instant::now()); if left.is_zero() { break } std::thread::park_timeout(left) }
     }
 }
 /// For tests: asks once.

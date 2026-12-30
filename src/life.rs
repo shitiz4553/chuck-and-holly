@@ -17,6 +17,7 @@ use tiny_skia::Pixmap;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::System::SystemInformation::GetTickCount;
+use windows::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -128,6 +129,10 @@ pub const TRICKS: [(&str, (Mood, f32)); 5] = [("A twirl", (Mood::Spin, 1.6)), ("
 pub enum What { Hug, Five, Tag, Boo, Secret, Quarrel, Cookie, Rps, Pair, Lean }
 /// Something they do together. Who began, when they stood where they should, and how far it has got.
 struct Tale { what: What, lead: usize, from: f32, at: Option<f32>, step: u8, dice: [f32; 2] }
+/// A game is in front and gets the whole PC: which window that is, when to look for it again, how often it wasn't there any more,
+/// how often it has looked, and for how many reminders it rang.
+#[derive(Clone, Copy)]
+struct Behind { win: isize, look: f32, gone: u8, round: u32, rang: usize }
 pub struct App {
     pub keep: Keep,
     pub main: HWND,
@@ -163,6 +168,9 @@ pub struct App {
     pub focus: Option<f32>,
     remind: Option<(String, f32)>,
     full: bool,
+    /// The last window that filled the screen, and whether films are watched in it.
+    front: isize, film: bool,
+    behind: Option<Behind>,
     low: Option<u8>,
     pub today: days::Now,
     day: i32,
@@ -227,6 +235,8 @@ pub fn note(_t: f32, _s: &str) {
     #[cfg(debug_assertions)]
     if let Some(f) = std::env::var_os("CH_LOG") { use std::io::Write; if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(f) { let _ = writeln!(f, "{_t:.1} {_s}"); } }
 }
+/// Has the time of this reminder come? It begins with that, and one that doesn't is shown at once.
+fn ripe(r: &str, at: i64) -> bool { r.split_once(' ').and_then(|v| v.0.parse::<i64>().ok()).is_none_or(|t| t <= at) }
 /// Every how many seconds they move: with every picture of the screen, or every second or third one, so that all steps are as long.
 fn step(hz: f32, want: f32) -> f32 { (hz / want).round().max(1.0) / hz }
 
@@ -293,11 +303,22 @@ impl Pal {
     /// Until it has really landed: the last bit of a bounce can end less than a dot above the floor.
     fn flies(&self) -> bool { self.stage == Stage::Free && self.held.is_none() && self.perch.is_none() && self.hang.is_none() && !self.tour && (self.y < self.floor - 1.0 || self.vy != 0.0) }
     pub fn touch_off(&mut self) { self.drawn.clear() }
+    /// Gone at once, without a hole and without keeping its picture.
+    fn vanish_now(&mut self) {
+        self.quiet();
+        self.free_again();
+        (self.say, self.say_a, self.board, self.tour, self.cling, self.chase) = (None, 0.0, None, false, 0.0, 0.0);
+        self.specks.clear();
+        self.drawn.clear();
+        self.away = 1.0;
+        if self.shown { self.shown = false; let _ = unsafe { ShowWindow(self.win, SW_HIDE) }; }
+        (self.px, self.paper) = (Pixmap::new(1, 1).expect("a dot"), None);
+    }
 }
 impl App {
     pub fn new(keep: Keep, main: HWND, mut pals: Vec<Pal>) -> Self {
         for p in &mut pals { let (side, at) = if p.girl { (keep.h_side, keep.h_at) } else { (keep.c_side, keep.c_at) }; if side > 0 { p.hang = Some(Hang { side: side as u8, at: at as f32, until: f32::INFINITY, duck: 0.0, next: 20.0 }); p.snap = true; p.act = None } }
-        App { keep, main, pals, words: Words::new(), born: Instant::now(), now: 0.0, rnd: unsafe { GetTickCount() } | 1, beat: Beat::default(), beats: 0, tempo: 1.95, nudge: 0.0, hz: desk::refresh(), felt: 0.0, sensed: 0.0, files: 0, last_input: 0, last_mouse: (0, 0), mouse_at: 0.0, keys: vec![], fast_at: -999.0, working: -99.0, idle: 0.0, busy: 0.0, sip: None, eye_busy: 0.0, eye: None, breathe: None, focus: None, remind: None, full: false, low: None, today: days::now(), day: 0, hushed: -9999.0, slept: None, slow: 0.0, bed: false, tale: None, next_tale: 25.0, lines: vec![], heard: [0; 4], hums: None, sighed: -999.0, chatted: 0.0, next_visit: 900.0, wants: None, notes: Default::default(), noise_at: -99.0, touched: 0.0, jealous: -999.0, warmed: -9.0, inhale: None, photo: -99.0, script: String::new(), feel: Feel::default(), happen: vec![], reacted: [-999.0; feel::KINDS.len()], any: -9.0, turn: 0, guise: 0, demo: 0.0, undress: 0.0, call_at: None, rest: None, play: None, homes: Home::default(), painted: None, snap: None, meals: vec![], bath: None, tops: (-9.0, vec![]), sky: 0 }
+        App { keep, main, pals, words: Words::new(), born: Instant::now(), now: 0.0, rnd: unsafe { GetTickCount() } | 1, beat: Beat::default(), beats: 0, tempo: 1.95, nudge: 0.0, hz: desk::refresh(), felt: 0.0, sensed: 0.0, files: 0, last_input: 0, last_mouse: (0, 0), mouse_at: 0.0, keys: vec![], fast_at: -999.0, working: -99.0, idle: 0.0, busy: 0.0, sip: None, eye_busy: 0.0, eye: None, breathe: None, focus: None, remind: None, full: false, front: 0, film: false, behind: None, low: None, today: days::now(), day: 0, hushed: -9999.0, slept: None, slow: 0.0, bed: false, tale: None, next_tale: 25.0, lines: vec![], heard: [0; 4], hums: None, sighed: -999.0, chatted: 0.0, next_visit: 900.0, wants: None, notes: Default::default(), noise_at: -99.0, touched: 0.0, jealous: -999.0, warmed: -9.0, inhale: None, photo: -99.0, script: String::new(), feel: Feel::default(), happen: vec![], reacted: [-999.0; feel::KINDS.len()], any: -9.0, turn: 0, guise: 0, demo: 0.0, undress: 0.0, call_at: None, rest: None, play: None, homes: Home::default(), painted: None, snap: None, meals: vec![], bath: None, tops: (-9.0, vec![]), sky: 0 }
     }
     pub fn dice(&mut self) -> f32 { self.rnd ^= self.rnd << 13; self.rnd ^= self.rnd >> 17; self.rnd ^= self.rnd << 5; (self.rnd >> 8) as f32 / (1u32 << 24) as f32 }
     pub fn here_i(&self, i: usize) -> bool { match self.keep.who { 1 => i == 0, 2 => i == 1, _ => true } }
@@ -376,7 +397,7 @@ impl App {
     fn sense(&mut self, dt: f32) {
         if let Some(s) = script() {
             let has = |k: &str| s.split_whitespace().any(|w| w == k);
-            (self.beat.on, self.full, self.bed) = (has("music"), has("full"), has("bed"));
+            (self.beat.on, self.full, self.film, self.bed) = (has("music"), has("full"), has("movie"), has("bed"));
             self.working = if has("type") { self.now } else { -99.0 };
             self.idle = if has("idle") { 999.0 } else { 0.0 };
             self.low = has("low").then_some(9);
@@ -456,11 +477,13 @@ impl App {
     fn slowly(&mut self) {
         self.hz = desk::refresh();
         self.beat.more = match self.keep.level() { 0 | 1 => 0, 2 => 1, 3 | 4 => 2, _ => 3 };
-        senses::AWAY.store(self.bed || self.full && self.keep.film == 0, Relaxed);
+        senses::away(self.bed);
         senses::DANCING.store(self.pals.iter().any(|p| matches!(p.mood, Mood::Dance | Mood::Sing | Mood::Quiet)), Relaxed);
         for p in &mut self.pals { if p.tour { continue } let in_ = match p.hang.map(|h| h.side) { Some(1) => 60.0, Some(2) => -60.0, _ => 0.0 }; let (r, d) = work_area(p.x + in_, p.y - 20.0); p.area = r; p.dpi = d; p.floor = r.bottom as f32 }
         if script().is_some() { self.day = 1; return }
-        self.full = desk::full_screen();
+        let f = desk::full_screen();
+        self.full = f.is_some();
+        if let Some(w) = f { if w.0 as isize != self.front { (self.front, self.film) = (w.0 as isize, desk::program(w).is_some_and(|p| feel::film(&p))) } }
         let mut b = SYSTEM_POWER_STATUS::default();
         let ok = unsafe { GetSystemPowerStatus(&mut b) }.is_ok();
         let was = self.low;
@@ -473,17 +496,84 @@ impl App {
         self.sky = sky::SKY.load(Relaxed);
         if !self.full && !self.bed { let now = self.now; self.feel.slowly(now, &mut self.happen) }
     }
-    /// The first reminder whose time has come. If this PC was off then, it comes when it's on again.
+    /// The first reminder whose time has come. If this PC was off then, or you were in a game, it comes afterwards.
     fn reminders(&mut self) {
-        if self.remind.is_some() { return }
+        if self.remind.is_some() || self.hides() { return }
         let at = days::stamp(self.today);
         let all = Keep::list(&self.keep.remind);
-        let Some(k) = all.iter().position(|r| r.split_once(' ').and_then(|v| v.0.parse::<i64>().ok()).is_none_or(|t| t <= at)) else { return };
+        let Some(k) = all.iter().position(|r| ripe(r, at)) else { return };
         let text = all[k].split_once(' ').map_or(String::new(), |v| v.1.to_string());
         self.keep.remind = all.iter().enumerate().filter(|(i, _)| *i != k).map(|(_, v)| v.as_str()).collect::<Vec<_>>().join("|");
         self.keep.save();
         if !text.is_empty() { note(self.now, &format!("reminder {text}")); self.remind = Some((text, self.now)); self.full = false; let i = self.speaker(); self.loud(Say::Chime, i) }
     }
+    /// Something fills the screen, and it's not a film that they watch with you.
+    fn hides(&self) -> bool { self.full && !(self.film && self.keep.film == 1) }
+    pub fn behind(&self) -> bool { self.behind.is_some() }
+    /// A game is in front, and everything belongs to it: they're gone at once, nothing is noticed, heard or drawn any more, and
+    /// all that's left is one short question a second.
+    fn sink(&mut self) {
+        let now = self.now;
+        self.behind = Some(Behind { win: self.front, look: now + 0.9, gone: 0, round: 0, rang: 0 });
+        let played = self.play.is_some();
+        self.stop();
+        self.end_tale();
+        (self.breathe, self.bath, self.snap) = (None, None, None);
+        for i in 0..self.pals.len() {
+            if self.pals[i].held.is_some() { self.drop(i) }
+            let p = &mut self.pals[i];
+            p.vanish_now();
+            // Not where their own game left them.
+            if played && p.perch.is_none() && p.hang.is_none() && p.trip.is_none() { let x = p.home; p.hop_down(x) }
+        }
+        self.homely(0.001, now);
+        self.noting(now);
+        senses::away(true);
+        crate::show::listen(self);
+        note(now, "behind a game");
+        // The memory goes back to Windows as well, until they need it again.
+        unsafe { let _ = SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX); }
+    }
+    /// Is the game over? It has to be gone twice: something else can be in front for a moment.
+    fn game_over(&mut self, t: f32) -> bool {
+        let Some(mut b) = self.behind.filter(|b| t >= b.look) else { return false };
+        (b.look, b.round) = (t + 0.9, b.round + 1);
+        let there = if let Some(s) = script() { let has = |k: &str| s.split_whitespace().any(|w| w == k); has("full") && !(has("movie") && self.keep.film == 1) } else {
+            let spots: Vec<(f32, f32)> = self.pals.iter().map(|p| (p.x, p.y)).collect();
+            match desk::still_full(HWND(b.win as _), &spots) {
+                Some(w) if w.0 as isize != b.win => { b.win = w.0 as isize; self.keep.film == 0 || !desk::program(w).is_some_and(|p| feel::film(&p)) }
+                w => w.is_some(),
+            }
+        };
+        b.gone = if there { 0 } else { b.gone + 1 };
+        // A reminder rings on time, and what it says can be read afterwards.
+        if b.round % 20 == 0 && !self.keep.remind.is_empty() {
+            self.today = days::now();
+            let at = days::stamp(self.today);
+            let n = Keep::list(&self.keep.remind).iter().filter(|r| ripe(r, at)).count();
+            if n > b.rang { self.full = false; let i = self.speaker(); self.loud(Say::Chime, i); self.full = true }
+            b.rang = n;
+        }
+        self.behind = Some(b);
+        b.gone > 1
+    }
+    /// The game is over: they come out of their holes, and everything is as you set it.
+    fn rise(&mut self, t: f32) {
+        self.behind = None;
+        (self.now, self.felt, self.sensed, self.slow) = (t, 0.0, t, 0.0);
+        // Another window can have the same number by now.
+        (self.full, self.front, self.slept) = (false, 0, None);
+        self.keys.clear();
+        self.happen.clear();
+        self.feel = self.feel.again();
+        if let Some(r) = &mut self.remind { r.1 = t }
+        self.next_tale = self.next_tale.max(t + 6.0);
+        senses::away(self.bed);
+        crate::show::listen(self);
+        note(t, "the game is over");
+    }
+    /// You asked for them yourself.
+    pub fn up(&mut self) { if self.behind.is_some() { let t = self.clock(); self.rise(t) } }
     /// What they both do now.
     fn mood(&mut self) -> Mood {
         // Cheeky ones stay up all night.
@@ -521,6 +611,7 @@ impl App {
     }
     /// They're often the same picture, and then nothing has to happen. Seconds until they move again.
     pub fn pace(&self) -> f32 {
+        if self.behind.is_some() { return 1.0 }
         // In their holes there's nothing to see, and a game or a film needs your PC more.
         if self.play.is_some() { return step(self.hz, if self.keep.saver == 1 { 40.0 } else { 60.0 }) }
         if self.pals.iter().all(|p| p.away >= 1.0 && p.trip.is_none()) { return if self.full { 0.2 } else { 0.1 } }
@@ -542,10 +633,12 @@ impl App {
         let t = self.born.elapsed().as_secs_f32();
         #[cfg(debug_assertions)]
         times(t);
+        if self.behind.is_some() { if !self.game_over(t) { return } self.rise(t) }
         let dt = (t - self.now).clamp(0.001, 0.1);
         self.now = t;
         let now = t;
         self.sense(dt);
+        if self.hides() { self.sink(); return }
         let base = self.mood();
         let who = self.speaker();
         // What they say when something begins. Not every time: only the gesture is enough.
@@ -1559,7 +1652,7 @@ impl App {
     /// Something on your list is done.
     pub fn praise(&mut self) { let (now, i) = (self.now, self.speaker()); self.cheer(2.4); self.pals[i].speak("Done! Well done!", now, 2.6); self.loud(Say::Tada, i) }
     /// Back from its window, for one that's hidden or lost.
-    pub fn come(&mut self) { self.bed = false; self.rest = None; let now = self.now; for p in &mut self.pals { if p.sulk.is_none() { p.start(Mood::Wave, now, 2.4) } } }
+    pub fn come(&mut self) { self.up(); self.bed = false; self.rest = None; let now = self.now; for p in &mut self.pals { if p.sulk.is_none() { p.start(Mood::Wave, now, 2.4) } } }
 }
 
 #[cfg(test)]

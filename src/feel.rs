@@ -44,6 +44,10 @@ pub fn dress_for(path: &str) -> u8 {
     if ART.contains(&n) || n.starts_with("gimp-") { 2 } else if CODE.contains(&n) { 3 } else { 0 }
 }
 
+/// Where you watch films: browsers and players. Anything else that fills the screen is a game to them, or something else that needs your PC for itself.
+const FILMS: [&str; 34] = ["chrome", "msedge", "firefox", "brave", "opera", "opera_gx", "vivaldi", "arc", "zen", "librewolf", "waterfox", "floorp", "thorium", "chromium", "vlc", "mpc-hc", "mpc-hc64", "mpc-be", "mpc-be64", "mpv", "mpvnet", "potplayer", "potplayermini", "potplayermini64", "kmplayer", "kmplayer64", "gom", "wmplayer", "microsoft.media.player", "smplayer", "plex", "kodi", "stremio", "chuckhole"];
+pub fn film(path: &str) -> bool { let p = path.to_ascii_lowercase(); let n = p.rsplit('\\').next().unwrap_or(""); FILMS.contains(&n.strip_suffix(".exe").unwrap_or(n)) }
+
 #[derive(Default)]
 pub struct Feel {
     began: bool,
@@ -70,6 +74,12 @@ fn bin_full() -> Option<bool> {
 }
 impl Feel {
     pub fn dress(&self) -> u8 { self.dress }
+    /// After a game: what happened meanwhile is no news.
+    pub fn again(&self) -> Feel {
+        WHEEL.store(0, Relaxed);
+        OPENED.store(false, Relaxed);
+        Feel { dress: self.dress, songs: senses::SONGS.load(Relaxed), phones: senses::PHONES.load(Relaxed), ..Default::default() }
+    }
     /// Many times a second, while you do something. `x` is where the mouse is.
     pub fn quick(&mut self, now: f32, gap: f32, x: i32, dpi: f32, out: &mut Vec<Ev>) {
         let first = !self.began;
@@ -163,6 +173,10 @@ mod tests {
     #[test]
     fn they_dress_for_what_you_open() {
         for (p, d) in [(r"D:\SteamLibrary\steamapps\common\Hades\Hades.exe", 1), (r"C:\Program Files\Adobe\Adobe Photoshop 2026\Photoshop.exe", 2), (r"C:\Users\a\AppData\Local\Programs\Microsoft VS Code\Code.exe", 3), (r"C:\Program Files\Google\Chrome\Application\chrome.exe", 0), (r"C:\Windows\explorer.exe", 0), ("", 0)] { assert_eq!(dress_for(p), d, "{p}") }
+    }
+    #[test]
+    fn a_game_is_no_film() {
+        for (p, yes) in [(r"C:\Program Files\Google\Chrome\Application\chrome.exe", true), (r"C:\Program Files\VideoLAN\VLC\vlc.exe", true), (r"D:\Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe", false), (r"D:\Games\Something new\game.exe", false), ("", false)] { assert_eq!(film(p), yes, "{p}") }
     }
     #[test]
     fn shaking_is_noticed_and_moving_is_not() {

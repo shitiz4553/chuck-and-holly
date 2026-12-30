@@ -1,6 +1,6 @@
 [package]
 name = "chuck-and-holly"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2021"
 description = "Two little monsters from Chuckhole who live on your screen"
 license = "GPL-3.0-or-later"
