@@ -40,6 +40,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A version that's out already stays as it is.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then echo "$GITHUB_REF_NAME is out already."; exit 0; fi
           cp "out/Chuck-and-Holly-Setup-${GITHUB_REF_NAME#v}.exe" Chuck-and-Holly-Setup.exe
           sha256sum Chuck-and-Holly-Setup.exe > Chuck-and-Holly-Setup.exe.sha256
           gh release create "$GITHUB_REF_NAME" Chuck-and-Holly-Setup.exe Chuck-and-Holly-Setup.exe.sha256 --title "Chuck & Holly ${GITHUB_REF_NAME#v}" --notes "Download **Chuck-and-Holly-Setup.exe** and open it. Windows may say it doesn't know the publisher, because the app isn't signed. Choose **More info**, then **Run anyway**. The other file is its SHA-256, if you'd like to check the download."
