@@ -2,4 +2,4 @@
 /out
 # For the website. clips.sh makes them again.
 /media/*.mp4
-/media/*.webp
+/media/*-still.webp

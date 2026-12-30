@@ -5,7 +5,7 @@
 **Two little monsters who live on your Windows taskbar.**<br>
 They dance to your music, sit on your windows, bring you water, and hide when you watch a film.
 
-<img src="media/hero.gif" width="880" alt="Holly and Chuck wave, dance, hug, laugh and fall asleep on a taskbar">
+<img src="media/hero.webp" width="760" alt="Holly and Chuck wave, dance, hug, laugh and fall asleep on a taskbar">
 
 [**Download for Windows**](https://github.com/shitiz4553/chuck-and-holly/releases/latest/download/Chuck-and-Holly-Setup.exe) · Windows 10 and 11 · about 1 MB · free and open source
 
@@ -32,37 +32,37 @@ They move only as often as they need to: 12 pictures a second asleep, 20 standin
 
 Stroke them, throw them, put them on a window, or shake them until they're dizzy.
 
-<img src="media/mouse.gif" width="880" alt="Stroking, throwing, sitting on a window, peeking from the edges, holding on tight and getting dizzy">
+<img src="media/mouse.webp" width="760" alt="Stroking, throwing, sitting on a window, peeking from the edges, holding on tight and getting dizzy">
 
 ## They notice what you do
 
 Copy something and they catch it. Lean on backspace and they tell you it's okay. Caps Lock? THEY SHOUT TOO. Each of these can be switched off by itself.
 
-<img src="media/pc.gif" width="880" alt="Reactions to copying, backspace, Caps Lock, the volume, a busy PC and a finished download">
+<img src="media/pc.webp" width="760" alt="Reactions to copying, backspace, Caps Lock, the volume, a busy PC and a finished download">
 
 ## They dance
 
 Play music in any app. On a call they hold up a sign, put on small headsets and don't make a sound.
 
-<img src="media/music.gif" width="880" alt="Dancing, singing along, and being quiet on a call">
+<img src="media/music.webp" width="760" alt="Dancing, singing along, and being quiet on a call">
 
 ## Fourteen games
 
 Basketball, football, bowling, fishing, tic-tac-toe, hide and seek behind your real windows, and more. Right-click either of them and choose **Play**.
 
-<img src="media/games.gif" width="880" alt="Basketball, football, bowling, whack-a-monster, tic-tac-toe and fishing">
+<img src="media/games.webp" width="760" alt="Basketball, football, bowling, whack-a-monster, tic-tac-toe and fishing">
 
 ## They look after you
 
 A glass of water after 50 minutes, a rest for your eyes, a focus timer, reminders, sticky notes that they hold up, and a flower for each habit that grows when you keep it.
 
-<img src="media/help.gif" width="880" alt="Water, eye breaks, reminders, sticky notes, habits and focus time">
+<img src="media/help.webp" width="760" alt="Water, eye breaks, reminders, sticky notes, habits and focus time">
 
 ## They can be anybody
 
 Monsters, cats, dogs, bears, bunnies, pandas, foxes, penguins, frogs, baby dinosaurs or ducks. Or design your own, with any colour, other ears, spots and stripes.
 
-<img src="media/animals.gif" width="880" alt="Cats, dogs, pandas, penguins, baby dinosaurs and a design of your own">
+<img src="media/animals.webp" width="760" alt="Cats, dogs, pandas, penguins, baby dinosaurs and a design of your own">
 
 ## Install
 
