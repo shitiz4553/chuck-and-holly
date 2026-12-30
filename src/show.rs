@@ -4,7 +4,7 @@ use crate::desk::{hidden_test, work_area};
 use crate::keep::Keep;
 use crate::life::{App, Pal};
 use crate::puppet::{self, *};
-use crate::{ear, feel, life, panel, play, senses, sky, toys};
+use crate::{ear, feel, life, panel, play, senses, sky, toys, update};
 use std::cell::RefCell;
 use std::mem::size_of;
 use std::sync::atomic::Ordering::Relaxed;
@@ -174,6 +174,7 @@ pub fn applied(a: &mut App) {
     senses::WANT_VOLUME.store(a.keep.react > 0 && a.keep.off & 0b1100000 != 0b1100000, Relaxed);
     ear::choose(&a.keep.ear);
     sky::town(&a.keep.town);
+    update::want(a.keep.updates == 1);
     listen(a);
     for p in &mut a.pals { p.touch_off() }
     a.keep.save();

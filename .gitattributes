@@ -1,4 +1,6 @@
 * text=auto eol=lf
+update.txt -text
+update.pub -text
 *.ttf binary
 *.ico binary
 *.gif binary

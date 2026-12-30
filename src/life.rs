@@ -10,7 +10,7 @@ use crate::feel::{self, Ev, Feel};
 use crate::guide::Go;
 use crate::home::Home;
 use crate::play::Play;
-use crate::{ear, senses, sky};
+use crate::{ear, senses, sky, update};
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::Instant;
 use tiny_skia::Pixmap;
@@ -476,6 +476,7 @@ impl App {
     /// What needs no hurry: a few times every three seconds.
     fn slowly(&mut self) {
         self.hz = desk::refresh();
+        if update::waits() && self.spare() { let ok = update::install(); note(self.now, if ok { "a new version is put in" } else { "the new version didn't start" }) }
         self.beat.more = match self.keep.level() { 0 | 1 => 0, 2 => 1, 3 | 4 => 2, _ => 3 };
         senses::away(self.bed);
         senses::DANCING.store(self.pals.iter().any(|p| matches!(p.mood, Mood::Dance | Mood::Sing | Mood::Quiet)), Relaxed);
@@ -507,6 +508,10 @@ impl App {
         self.keep.save();
         if !text.is_empty() { note(self.now, &format!("reminder {text}")); self.remind = Some((text, self.now)); self.full = false; let i = self.speaker(); self.loud(Say::Chime, i) }
     }
+    /// You're away for a moment and they have nothing to do for you: then nobody misses them for the seconds that a new version takes.
+    fn spare(&self) -> bool {
+        self.idle > 120.0 && !self.full && !self.bed && self.rest.is_none() && self.play.is_none() && self.focus.is_none() && self.breathe.is_none() && self.bath.is_none() && self.remind.is_none() && self.pals.iter().all(|p| p.held.is_none()) && !senses::CALL.load(Relaxed) && !crate::panel::is_open()
+    }
     /// Something fills the screen, and it's not a film that they watch with you.
     fn hides(&self) -> bool { self.full && !(self.film && self.keep.film == 1) }
     pub fn behind(&self) -> bool { self.behind.is_some() }
@@ -529,6 +534,7 @@ impl App {
         self.homely(0.001, now);
         self.noting(now);
         senses::away(true);
+        update::game(true);
         crate::show::listen(self);
         note(now, "behind a game");
         // The memory goes back to Windows as well, until they need it again.
@@ -569,6 +575,7 @@ impl App {
         if let Some(r) = &mut self.remind { r.1 = t }
         self.next_tale = self.next_tale.max(t + 6.0);
         senses::away(self.bed);
+        update::game(false);
         crate::show::listen(self);
         note(t, "the game is over");
     }

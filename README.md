@@ -72,6 +72,8 @@ Monsters, cats, dogs, bears, bunnies, pandas, foxes, penguins, frogs, baby dinos
 2. Windows may say it doesn't know the publisher, because the app isn't signed. Choose **More info**, then **Run anyway**. If you'd rather not, [build it yourself](#build-it).
 3. Right-click Holly or Chuck for the menu. **Settings** shows everything they can do, with a small moving picture of each.
 
+From 0.4.1 on they update by themselves: a new version is fetched quietly, and put in when you've been away for two minutes, never while something fills the screen. It has to be signed with our own key, or it isn't installed. You can switch that off in **Settings**, **What they do**. If you have 0.4.0, install the newest one once by hand. Your settings stay.
+
 To remove them, uninstall **Chuck & Holly** in Windows' settings.
 
 ## What they know about you
@@ -82,7 +84,7 @@ An app that reacts to what you do has to notice things. This is what it looks at
 - **Microphone** ([`ear.rs`](src/ear.rs)): **off until you switch it on.** Then it's only how loud and how high the sound is, to notice a laugh, a clap, humming or a sigh. No words, and no recording.
 - **Music and calls** ([`senses.rs`](src/senses.rs)): how loud your speakers are, whether the song changed, and whether an app for calls is using the microphone.
 - **Windows and files** ([`desk.rs`](src/desk.rs), [`senses.rs`](src/senses.rs)): where your windows are, which program is in front, and whether a new file is in Downloads. It doesn't open files.
-- **The internet** ([`sky.rs`](src/sky.rs)): used for one thing only. If you type in your town, its name and then its place on the map go to [Open-Meteo](https://open-meteo.com) for the weather. Without a town, it never goes online.
+- **The internet** ([`update.rs`](src/update.rs), [`sky.rs`](src/sky.rs)): used for two things. About once a day it reads a small file here on GitHub to see whether there's a new version. If you type in your town, its name and then its place on the map go to [Open-Meteo](https://open-meteo.com) for the weather. Switch updates off and leave the town empty, and it never goes online.
 
 There's no account, no tracking and no ads. Your settings and their diary are two text files in `%LOCALAPPDATA%\ChuckAndHolly`.
 
@@ -95,7 +97,18 @@ cargo run --release
 cargo test
 ```
 
-`./build.sh` in Git Bash makes the installer, with Python and [NSIS](https://nsis.sourceforge.io) (set `MAKENSIS` to where `makensis.exe` is). `./clips.sh` makes the moving pictures on this page out of the app's own drawings, with ffmpeg.
+`./build.sh` in Git Bash makes the installer, with Python and [NSIS](https://nsis.sourceforge.io) (set `MAKENSIS` to where `makensis.exe` is). A copy you build yourself doesn't update itself. `./clips.sh` makes the moving pictures on this page out of the app's own drawings, with ffmpeg.
+
+<details>
+<summary>Releasing a version</summary>
+
+1. Change the version in `Cargo.toml`, `Cargo.lock` and `app.rc`, push it, and push a tag like `v0.4.2`. GitHub tests it, builds it and puts it under Releases.
+2. Try that installer.
+3. `powershell -ExecutionPolicy Bypass -File sign.ps1 sign 0.4.2` writes `update.txt`. Push that, and installed copies get the new version within about a day.
+
+The key for step 3 is never on GitHub, so somebody who gets in there can't send anything to people's PCs. `sign.ps1` says how to back it up. If it's lost, everybody has to update by hand once.
+
+</details>
 
 <details>
 <summary>Where things are</summary>
@@ -108,6 +121,7 @@ cargo test
 | `play.rs`, `toys.rs` | The games, and everything that isn't alive |
 | `home.rs`, `notes.rs` | The sofa, the baby, presents, sticky notes and habits |
 | `panel.rs`, `guide.rs` | The settings, and the list of all they can do |
+| `update.rs`, `web.rs`, `sign.ps1` | New versions, and the signature they need |
 | `show.rs`, `desk.rs` | Their windows, the menu, and where your other windows are |
 | `film.rs` | The moving pictures on this page |
 

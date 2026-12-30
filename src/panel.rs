@@ -496,11 +496,12 @@ impl Panel {
             ("Hush while you type", "", k.hush, |k| &mut k.hush, Mood::Quiet),
             ("Headsets in calls", "First a sign, and then not a sound", k.call, |k| &mut k.call, Mood::Call),
             ("Cheer for downloads", "", k.files, |k| &mut k.files, Mood::Cheer),
-            ("Watch films with you", "In browsers and players. In games they’re gone", k.film, |k| &mut k.film, Mood::Film),
+            ("Watch films with you", "In browsers and players, not in games", k.film, |k| &mut k.film, Mood::Film),
             ("Dress up on special days", "Birthday, Christmas and more", k.fest, |k| &mut k.fest, Mood::Cake),
             ("Save power", "Moves a little less smoothly", k.saver, |k| &mut k.saver, Mood::Sleep),
         ]);
         self.toggle(X, y, (WIDE - 12.0) / 2.0, "Start with Windows", "", starts(), Do::Start);
+        self.toggle(X + (WIDE - 12.0) / 2.0 + 12.0, y, (WIDE - 12.0) / 2.0, "Update by themselves", &if k.updates == 1 { crate::update::words() } else { format!("{}. It stays as it is", crate::update::VERSION) }, k.updates == 1, Do::Flip(|k| &mut k.updates, Mood::Proud));
         y + 50.0
     }
     fn sounds(&mut self, k: &Keep) -> f32 {
@@ -772,6 +773,7 @@ fn live_text(page: usize, a: &App) -> String {
         10 => a.pals.iter().map(|p| p.feels.as_ref().map_or(String::new(), |f| f.2.clone())).collect(),
         4 => format!("{}{}", a.play.is_some(), a.keep.best_hoop + a.keep.best_balloon + a.keep.best_snack + a.keep.best_holes + a.keep.fish + a.keep.duels),
         5 => a.keep.tricks.to_string(),
+        2 => crate::update::words(),
         9 => format!("{}{}", a.keep.habits, a.keep.sticks.len()),
         8 => a.focus.map_or(String::new(), |t| { let s = (t - a.now).max(0.0) as i32; format!("{}:{:02} left", s / 60, s % 60) }),
         _ => String::new(),
@@ -807,6 +809,7 @@ fn scroll(to: f32) {
     if let Some(w) = win { unsafe { let mut m = POINT::default(); let _ = GetCursorPos(&mut m); let _ = ScreenToClient(w, &mut m); let i = if hidden_test() { None } else { mine(|p| p.find(m.x as f32 / p.k, m.y as f32 / p.k)).flatten() }; mine(|p| p.hover = i.filter(|i| !p.hits[*i].page)); } }
     refresh();
 }
+pub fn is_open() -> bool { PANEL.with(|p| p.try_borrow().map_or(true, |p| p.is_some())) }
 /// How soon it wants to move again, in seconds.
 pub fn live() -> f32 {
     let want = mine(|p| unsafe { if IsIconic(p.win).as_bool() { None } else { Some((p.born.elapsed().as_secs_f32() - p.drawn, GetForegroundWindow() == p.win || hidden_test())) } }).flatten();

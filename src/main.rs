@@ -21,6 +21,8 @@ mod show;
 mod sky;
 mod sound;
 mod toys;
+mod update;
+mod web;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -35,6 +37,8 @@ fn main() {
         Some("--film") => film::film(a.get(1).map(String::as_str).unwrap_or("hero")),
         #[cfg(debug_assertions)]
         Some("--senses") => senses::probe(a.get(1).map(String::as_str).unwrap_or("senses.txt"), 14),
+        #[cfg(debug_assertions)]
+        Some("--update") => { let _ = std::fs::write(&a[2], update::probe(&a[1])); }
         #[cfg(debug_assertions)]
         Some("--sky") => { let _ = std::fs::write(&a[2], sky::ask(&a[1])); }
         #[cfg(debug_assertions)]

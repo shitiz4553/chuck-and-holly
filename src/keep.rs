@@ -31,6 +31,8 @@ keep! {
     who = 0, h_body = 0, c_body = 0, h_skin = 0, c_skin = 6, h_mouth = 0, c_mouth = 0, h_wear = 0, c_wear = 0, fest = 1,
     // Your own design: a colour you mixed (it's skin 22), ears, a pattern with its colour, and cheeks.
     h_hue = 285, h_tone = 62, c_hue = 160, c_tone = 55, h_ears = 0, c_ears = 0, h_marks = 0, c_marks = 0, h_ink = 0, c_ink = 0, h_cheeks = 0, c_cheeks = 0,
+    // Whether new versions come by themselves.
+    updates = 1,
     // How big, in hundredths, and how lively: 0 calm, 1 normal, 2 cheeky.
     scale = 50, lively = 1, saver = 0,
     dance = 1, sing = 1, hush = 1, breaks = 1, call = 1, files = 1, walk = 1, film = 0, cosy = 0,

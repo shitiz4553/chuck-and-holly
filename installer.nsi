@@ -68,6 +68,12 @@ Section
   WriteRegDWORD HKCU "${UNINST}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKCU "${UNINST}" "EstimatedSize" $0
+  ; An update that they fetched themselves: they come back out.
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/R" $1
+  IfErrors +2
+    Exec '"$INSTDIR\ChuckAndHolly.exe"'
 SectionEnd
 Section Uninstall
   Call un.CloseApp
@@ -78,6 +84,9 @@ Section Uninstall
   Delete "$SMPROGRAMS\Chuck and Holly.lnk"
   Delete "$LOCALAPPDATA\ChuckAndHolly\settings.txt"
   Delete "$LOCALAPPDATA\ChuckAndHolly\diary.txt"
+  Delete "$LOCALAPPDATA\ChuckAndHolly\update\Chuck-and-Holly-Setup.exe"
+  Delete "$LOCALAPPDATA\ChuckAndHolly\update\tries.txt"
+  RMDir "$LOCALAPPDATA\ChuckAndHolly\update"
   RMDir "$LOCALAPPDATA\ChuckAndHolly"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ChuckAndHolly"
   DeleteRegKey HKCU "${UNINST}"
