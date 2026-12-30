@@ -2,12 +2,12 @@
 
 # Chuck & Holly
 
-**Two little monsters who live on your Windows taskbar.**<br>
+**Free desktop pets for Windows: two little monsters who live on your taskbar.**<br>
 They dance to your music, sit on your windows, bring you water, and hide when you watch a film.
 
 <img src="media/hero.webp" width="760" alt="Holly and Chuck wave, dance, hug, laugh and fall asleep on a taskbar">
 
-[**Download for Windows**](https://github.com/shitiz4553/chuck-and-holly/releases/latest/download/Chuck-and-Holly-Setup.exe) · Windows 10 and 11 · about 1 MB · free and open source
+[**Download for Windows**](https://github.com/shitiz4553/chuck-and-holly/releases/latest/download/Chuck-and-Holly-Setup.exe) · Windows 10 and 11 · about 1 MB · free and open source · [Website](https://chuckhole.appweblabs.com/chuck-and-holly)
 
 </div>
 
